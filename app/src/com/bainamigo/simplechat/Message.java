@@ -1,4 +1,4 @@
-package com.example.simplechat;
+package com.bainamigo.simplechat;
 
 import java.net.URLDecoder;
 import java.net.URLEncoder;

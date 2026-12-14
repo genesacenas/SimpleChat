@@ -1,4 +1,4 @@
-package com.example.simplechat;
+package com.bainamigo.simplechat;
 
 import android.app.Activity;
 import android.os.Bundle;

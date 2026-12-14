@@ -1,4 +1,4 @@
-package com.example.simplechat;
+package com.bainamigo.simplechat;
 
 import java.io.*;
 import java.net.InetSocketAddress;
