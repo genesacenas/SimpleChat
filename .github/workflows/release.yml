@@ -1,0 +1,42 @@
+name: Release APK
+# Runs when you push a tag that starts with "v", for example v1.0.0
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Rebuild the permanent keystore from the GitHub secret (if it exists)
+      - name: Restore keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+            echo "KEYSTORE_FILE=release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "No KEYSTORE_B64 secret: signing with a temporary debug key"
+          fi
+
+      - name: Build
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: sh build.sh
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/SimpleChat.apk "SimpleChat-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "SimpleChat-${GITHUB_REF_NAME}.apk" \
+            --title "SimpleChat ${GITHUB_REF_NAME}" --generate-notes

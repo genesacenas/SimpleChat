@@ -1,10 +1,15 @@
 #!/bin/sh
 # Builds the APK without Gradle. Each step is one lesson in how an APK is made.
+# Signing key: debug key by default; a permanent key when KEYSTORE_FILE is set (releases).
 set -e
 SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)        # aapt2, d8, zipalign, apksigner
 JAR=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)/android.jar
-OUT=SimpleChat-v1.apk
+OUT=build/SimpleChat.apk
+
+KS="${KEYSTORE_FILE:-debug.keystore}"
+PASS="${KEYSTORE_PASS:-android}"
+ALIAS="${KEY_ALIAS:-debug}"
 
 rm -rf build && mkdir -p build/classes
 
@@ -22,10 +27,16 @@ javac --release 8 -classpath "$JAR" -d build/classes \
 # 4. Put classes.dex inside the APK
 (cd build && zip -q app.apk classes.dex)
 
-# 5. Align, then sign (Android refuses unsigned APKs)
-[ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android \
-  -keypass android -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug"
-"$BT/zipalign" -f -p 4 build/app.apk build/aligned.apk
-"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --out "build/$OUT" build/aligned.apk
+# 5. Signing key: use the permanent one if given, else make a debug key
+if [ ! -f "$KS" ]; then
+  if [ -n "$KEYSTORE_FILE" ]; then echo "Keystore $KEYSTORE_FILE not found"; exit 1; fi
+  keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+    -alias debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Debug"
+fi
 
-echo "Done: build/$OUT"
+# 6. Align, then sign (Android refuses unsigned APKs)
+"$BT/zipalign" -f -p 4 build/app.apk build/aligned.apk
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
+  --ks-key-alias "$ALIAS" --out "$OUT" build/aligned.apk
+
+echo "Done: $OUT (signed with $KS)"
