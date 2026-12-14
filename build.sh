@@ -9,6 +9,7 @@ OUT=build/SimpleChat.apk
 
 KS="${KEYSTORE_FILE:-debug.keystore}"
 PASS="${KEYSTORE_PASS:-android}"
+KPASS="${KEY_PASS:-$PASS}"
 ALIAS="${KEY_ALIAS:-debug}"
 
 rm -rf build && mkdir -p build/classes
@@ -36,7 +37,7 @@ fi
 
 # 6. Align, then sign (Android refuses unsigned APKs)
 "$BT/zipalign" -f -p 4 build/app.apk build/aligned.apk
-"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$KPASS" \
   --ks-key-alias "$ALIAS" --out "$OUT" build/aligned.apk
 
 echo "Done: $OUT (signed with $KS)"
