@@ -15,7 +15,9 @@ ALIAS="${KEY_ALIAS:-debug}"
 rm -rf build && mkdir -p build/classes
 
 # 1. Package the manifest (and resources, if any) into a bare APK
+"$BT/aapt2" compile --dir app/res -o build/res.zip
 "$BT/aapt2" link -o build/app.apk -I "$JAR" --manifest app/AndroidManifest.xml \
+  -R build/res.zip --auto-add-overlay \
   --min-sdk-version 26 --target-sdk-version 34
 
 # 2. Java source -> .class files

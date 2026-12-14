@@ -1,6 +1,7 @@
 package com.bainamigo.simplechat;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -33,6 +34,21 @@ public class MainActivity extends Activity {
         contactBox = box("Contact ID (their queue)", "");
         passBox = box("Passphrase (empty = plain v1)", "");
         passBox.setInputType(129); // password, hidden while typing
+        SharedPreferences prefs = getSharedPreferences("simplechat", MODE_PRIVATE);
+        serverBox.setText(prefs.getString("relay", "192.168.1.10:5000"));
+        meBox.setText(prefs.getString("me", ""));
+        contactBox.setText(prefs.getString("contact", ""));
+        passBox.setText(prefs.getString("pass", ""));
+        Button idBtn = new Button(this);
+        idBtn.setText("Generate my ID");
+        idBtn.setOnClickListener(v -> {
+            byte[] r = new byte[8];
+            new java.security.SecureRandom().nextBytes(r);
+            StringBuilder sb = new StringBuilder();
+            for (byte x : r) sb.append(String.format("%02x", x));
+            meBox.setText(sb.toString());
+            addLine("* new ID generated - share it with your contact");
+        });
         startBtn = new Button(this);
         startBtn.setText("Start");
         startBtn.setOnClickListener(v -> start());
@@ -56,6 +72,7 @@ public class MainActivity extends Activity {
         root.addView(meBox);
         root.addView(contactBox);
         root.addView(passBox);
+        root.addView(idBtn);
         root.addView(startBtn);
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(row);
@@ -75,6 +92,10 @@ public class MainActivity extends Activity {
         contactId = contactBox.getText().toString().trim();
         if (myId.isEmpty() || contactId.isEmpty()) { addLine("! fill both IDs"); return; }
 
+        getSharedPreferences("simplechat", MODE_PRIVATE).edit()
+                .putString("relay", serverBox.getText().toString().trim())
+                .putString("me", myId).putString("contact", contactId)
+                .putString("pass", passphrase()).apply();
         startBtn.setEnabled(false);
         polling = true;
         addLine("* connected as " + myId + (passphrase().isEmpty() ? " (plain)" : " (encrypted)"));
