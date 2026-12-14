@@ -12,7 +12,7 @@ import java.util.ArrayList;
 // Input : taps and typed text
 // Output: a list of chat lines on screen, calls to NetClient
 public class MainActivity extends Activity {
-    private EditText serverBox, meBox, contactBox, input;
+    private EditText serverBox, meBox, contactBox, passBox, input;
     private Button startBtn;
     private final ArrayList<String> lines = new ArrayList<>();
     private ArrayAdapter<String> adapter;
@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
         serverBox = box("Relay  host:port", "192.168.1.10:5000");
         meBox = box("My ID (my queue)", "");
         contactBox = box("Contact ID (their queue)", "");
+        passBox = box("Passphrase (empty = plain v1)", "");
+        passBox.setInputType(129); // password, hidden while typing
         startBtn = new Button(this);
         startBtn.setText("Start");
         startBtn.setOnClickListener(v -> start());
@@ -53,6 +55,7 @@ public class MainActivity extends Activity {
         root.addView(serverBox);
         root.addView(meBox);
         root.addView(contactBox);
+        root.addView(passBox);
         root.addView(startBtn);
         root.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(row);
@@ -74,13 +77,13 @@ public class MainActivity extends Activity {
 
         startBtn.setEnabled(false);
         polling = true;
-        addLine("* connected as " + myId);
+        addLine("* connected as " + myId + (passphrase().isEmpty() ? " (plain)" : " (encrypted)"));
         final NetClient client = net;
         final String mine = myId;
         new Thread(() -> {
             while (polling) {
                 try {
-                    for (Message m : client.fetch(mine)) addLine(m.sender + ": " + m.text);
+                    for (Message m : client.fetch(mine)) addLine(m.sender + ": " + open(m.text));
                 } catch (Exception e) { /* relay unreachable: try again next round */ }
                 try { Thread.sleep(2000); } catch (InterruptedException e) { return; }
             }
@@ -91,7 +94,10 @@ public class MainActivity extends Activity {
         final String text = input.getText().toString().trim();
         if (text.isEmpty() || net == null) return;
         input.setText("");
-        final Message m = new Message(myId, System.currentTimeMillis(), text);
+        final String wire;
+        try { wire = passphrase().isEmpty() ? text : Crypto.encrypt(text, passphrase()); }
+        catch (Exception e) { addLine("! encrypt failed: " + e.getMessage()); return; }
+        final Message m = new Message(myId, System.currentTimeMillis(), wire);
         final NetClient client = net;
         final String to = contactId;
         new Thread(() -> {
@@ -102,6 +108,16 @@ public class MainActivity extends Activity {
                 addLine("! send failed: " + e.getMessage());
             }
         }).start();
+    }
+
+    private String passphrase() { return passBox.getText().toString(); }
+
+    // Decrypt incoming wire text; plain v1 text passes through marked.
+    private String open(String wire) {
+        if (!Crypto.isEncrypted(wire)) return wire + "  [plain]";
+        if (passphrase().isEmpty()) return "! encrypted, set the passphrase";
+        try { return Crypto.decrypt(wire, passphrase()); }
+        catch (Exception e) { return "! cannot decrypt (wrong passphrase?)"; }
     }
 
     // Only the UI thread may touch the list.

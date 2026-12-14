@@ -1,7 +1,13 @@
-# SimpleChat v1: plain-text chat through a relay
+# SimpleChat: chat through a relay, encrypted in v2
 
-Blocks: 1 Message model, 2 Relay server, 3 Network client, 4 Chat UI.
-No Gradle. No encryption yet (that is v2).
+Blocks: 1 Message model, 2 Relay server, 3 Network client, 4 Chat UI, 5 Encryption.
+No Gradle.
+
+## v2 encryption (1.1.0)
+Set the same Passphrase on both phones: messages travel as AES-256-GCM
+ciphertext (PBKDF2, 120k rounds), the relay sees only ENC1: gibberish.
+Empty passphrase = plain v1 mode, incoming plain text marked [plain].
+Wrong passphrase fails loudly: "! cannot decrypt".
 
 ## Run the relay (PC, Termux or VPS)
     javac relay/RelayServer.java
