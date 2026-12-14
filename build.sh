@@ -13,7 +13,7 @@ rm -rf build && mkdir -p build/classes
   --min-sdk-version 26 --target-sdk-version 34
 
 # 2. Java source -> .class files
-javac -source 8 -target 8 -bootclasspath "$JAR" -d build/classes \
+javac --release 8 -classpath "$JAR" -d build/classes \
   $(find app/src -name '*.java')
 
 # 3. .class files -> classes.dex (the format Android runs)
