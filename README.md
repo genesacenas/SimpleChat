@@ -1,2 +1,22 @@
-# SimpleChat
-Simple chat app for secured private transmission 
+# SimpleChat v1: plain-text chat through a relay
+
+Blocks: 1 Message model, 2 Relay server, 3 Network client, 4 Chat UI.
+No Gradle. No encryption yet (that is v2).
+
+## Run the relay (PC, Termux or VPS)
+    javac relay/RelayServer.java
+    java -cp relay RelayServer 5000
+
+## Build the APK
+Push to GitHub (Actions builds it), or run `sh build.sh` with the Android SDK installed.
+The debug key is new on each CI build, so uninstall the old app before installing a new one.
+
+## Use it
+Phone A: relay 192.168.x.x:5000, My ID `alice`, Contact ID `bob`
+Phone B: same relay, My ID `bob`, Contact ID `alice`
+(Phones must reach the relay: same Wi-Fi, or a public server.)
+
+## Classroom exercises
+- Read relay/RelayServer.java first: it is the whole "outside server" idea.
+- What happens if you fetch twice? (poll deletes.)
+- Add a timestamp to each line in the UI.
